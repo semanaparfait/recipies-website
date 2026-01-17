@@ -6,6 +6,7 @@ const Input: React.FC<InputProps> = ({
   value,
   type = "text",
   placeholder,
+  
   name,
   onChange,
   className,

@@ -49,7 +49,15 @@ export const authApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: ['Auth', 'User'],
     }),
+    updateUser:builder.mutation<User, Partial<User> & { id: number }>({
+      query: ({ id, ...body }) => ({
+        url: `/users/${id}`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['User'],
+    }),
   }),
 });
 
-export const { useLoginMutation, useFetchMeQuery } = authApi;
+export const { useLoginMutation, useFetchMeQuery, useUpdateUserMutation } = authApi;
