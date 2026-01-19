@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useFetchMeQuery } from '@/services/authAPI'
 import toast from 'react-hot-toast';
 
 const Navbar = () => {
-    const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const { data: userData } = useFetchMeQuery()
     

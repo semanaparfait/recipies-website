@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 
 export default function Home() {
   const [skip, setSkip] = useState(0);
-  const [search, setSearch] = useState('');
+  const [search] = useState('');
   const [sortBy, setSortBy] = useState<string | undefined>();
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
   const limit = 12;
