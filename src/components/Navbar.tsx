@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link,useNavigate } from 'react-router-dom';
 import { useFetchMeQuery } from '@/services/authAPI'
 import toast from 'react-hot-toast';
 
 const Navbar = () => {
+  const navigate= useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const { data: userData } = useFetchMeQuery()
     
@@ -15,6 +16,7 @@ const Navbar = () => {
     setTimeout(() => {
       window.location.reload();
     }, 500);
+    navigate('/');
   };
   return (
     <nav className="bg-white shadow-md sticky top-0 z-50">
@@ -35,13 +37,13 @@ const Navbar = () => {
             </Link>
             <Link 
               to="/recipes" 
-              className="text-gray-700 hover:text-orange-500 transition-colors font-medium"
+              className="text-gray-700 hidden hover:text-orange-500 transition-colors font-medium"
             >
               Recipes
             </Link>
             <Link 
               to="/about" 
-              className="text-gray-700 hover:text-orange-500 transition-colors font-medium"
+              className="text-gray-700n hidden hover:text-orange-500 transition-colors font-medium"
             >
               About
             </Link>

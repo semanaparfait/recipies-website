@@ -79,12 +79,12 @@ function Login() {
               {/* Username / Email */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email Address || Username
+                   Username
                 </label>
                 <Input
                   type="text"
                   name="text"
-                  placeholder="you@example.com || johndoe"
+                  placeholder="chelsea"
                   value={formData.text}
                   onChange={handleInputChange}
                 />

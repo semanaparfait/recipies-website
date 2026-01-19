@@ -4,6 +4,7 @@ import Register from "@/pages/Register"
 import Login from "@/pages/Login"
 import { Toaster } from 'react-hot-toast'
 import Dashboard from '@/pages/Dashboard'
+import RecipeDetail from '@/pages/RecipeDetail'
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path='/dashboard' element={<Dashboard/>}/>
+        <Route path="/recipe/:id" element={<RecipeDetail/>} />
       </Routes>
       <Toaster position="bottom-right" />
     </>
