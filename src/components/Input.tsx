@@ -4,7 +4,7 @@ import type { InputProps } from "@/types/inputTypes";
 const Input: React.FC<InputProps> = ({
   label,
   value,
-  type = "text",
+  type,
   placeholder,
   
   name,

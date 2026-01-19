@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useFetchMeQuery } from '@/services/authAPI'
+import toast from 'react-hot-toast';
 
 const Navbar = () => {
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const { data: userData } = useFetchMeQuery()
     
-    const handleLogout = () => {
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('currentUser')
-      navigate('/login')
-    }
+  const handleLogout = () => {
+    localStorage.clear();
+    // setUserData(null);
+    setIsOpen(false);
+    toast.success("Logged out successfully");
+    setTimeout(() => {
+      window.location.reload();
+    }, 500);
+  };
   return (
     <nav className="bg-white shadow-md sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

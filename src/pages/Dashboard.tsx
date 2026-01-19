@@ -5,6 +5,9 @@ import Navbar from '@/components/Navbar'
 import toast from 'react-hot-toast'
 import { useGetRecipesQuery } from '@/services/recipeAPI'
 import { useFetchMeQuery, useUpdateUserMutation } from '@/services/authAPI'
+import RecipeForm from '@/components/RecipeForm'
+import { useDispatch } from 'react-redux'
+import {removeRecipe} from '@/features/RecipeSlice'
 
 interface AccountData {
   firstName: string
@@ -17,10 +20,12 @@ interface AccountData {
 }
 
 function Dashboard() {
-    const { data: recipes } = useGetRecipesQuery({ skip: 0, limit: 10 })
+  const dispatch = useDispatch();
+    const { data: recipes, refetch } = useGetRecipesQuery({ skip: 0, limit: 10, sortBy: 'id', order: 'desc' })
     const [updateUser] = useUpdateUserMutation()
     const { data: userData, isLoading: userLoading } = useFetchMeQuery()
   const [activeTab, setActiveTab] = useState<'profile'|'recipes' | 'settings' | 'security'>('recipes')
+  const [showRecipeForm, setShowRecipeForm] = useState(false)
   const [formData, setFormData] = useState<AccountData>({
     firstName: '',
     lastName: '',
@@ -71,6 +76,10 @@ function Dashboard() {
     }
   }
 
+  const handleRemoveRecipe = (id: number) =>{
+    dispatch(removeRecipe(id));
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
@@ -106,16 +115,6 @@ function Dashboard() {
             Profile
           </button>
           <button
-            onClick={() => setActiveTab('settings')}
-            className={`py-3 px-4 font-medium transition-colors ${
-              activeTab === 'settings'
-                ? 'text-orange-500 border-b-2 border-orange-500'
-                : 'text-gray-600 hover:text-gray-800'
-            }`}
-          >
-            Settings
-          </button>
-          <button
             onClick={() => setActiveTab('security')}
             className={`py-3 px-4 font-medium transition-colors ${
               activeTab === 'security'
@@ -126,7 +125,7 @@ function Dashboard() {
             Security
           </button>
         </div>
-            <Button variant="primary" >Create New Recipe</Button>
+            <Button variant="primary" onClick={() => setShowRecipeForm(true)}>Create New Recipe</Button>
         </div>
 
 
@@ -216,47 +215,7 @@ function Dashboard() {
               </div>
             )}
 
-            {/* Settings Tab */}
-            {activeTab === 'settings' && (
-              <div className="space-y-6">
-                <div className="border-b pb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Notification Preferences</h3>
-                  <div className="space-y-4">
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
-                      <span className="text-gray-700">Email notifications for new recipes</span>
-                    </label>
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
-                      <span className="text-gray-700">Email notifications for comments</span>
-                    </label>
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input type="checkbox" className="w-5 h-5 rounded" />
-                      <span className="text-gray-700">Marketing emails and promotions</span>
-                    </label>
-                  </div>
-                </div>
 
-                <div className="border-b pb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Privacy</h3>
-                  <div className="space-y-4">
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
-                      <span className="text-gray-700">Make profile public</span>
-                    </label>
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
-                      <span className="text-gray-700">Show my recipes publicly</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-4">
-                  <Button variant="secondary">Cancel</Button>
-                  <Button variant="primary">Save Settings</Button>
-                </div>
-              </div>
-            )}
 
             {/* Security Tab */}
             {activeTab === 'security' && (
@@ -373,6 +332,7 @@ function Dashboard() {
             </button>
             <button
               type="button"
+              onClick={()=>{handleRemoveRecipe(recipe.id)}}
               className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition font-semibold"
             >
               Delete
@@ -384,12 +344,29 @@ function Dashboard() {
             )}
           </form>
 
-          <form action="">
-            <Input label="Recipe Name" name="recipeName" value={formData.recipeName} onChange={handleInputChange} />
-            <Input label="Cuisine" name="cuisine" value={formData.cuisine} onChange={handleInputChange} />
-            <Input label="Servings" name="Servings" value={formData.email} onChange={handleInputChange} />
-            <Button type="submit" variant="primary">Update Profile</Button>
-          </form>
+          {/* Add Recipe Form Modal */}
+          {showRecipeForm && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div className="sticky top-0 bg-white border-b px-8 py-6 flex justify-between items-center">
+                  <h3 className="text-2xl font-bold text-gray-900">Add New Recipe</h3>
+                  <button
+                    onClick={() => setShowRecipeForm(false)}
+                    className="text-gray-500 hover:text-gray-700 text-2xl"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <RecipeForm 
+                  onSuccess={() => {
+                    refetch();
+                    setShowRecipeForm(false);
+                  }}
+                  onCancel={() => setShowRecipeForm(false)}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Danger Zone */}
           <div className="mt-8 p-6 bg-red-50 border border-red-200 rounded-lg">
