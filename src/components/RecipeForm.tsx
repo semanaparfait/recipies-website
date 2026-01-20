@@ -1,94 +1,115 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react'
 import Input from '@/components/Input'
 import Button from '@/components/Button'
-import { useCreateRecipeMutation } from '@/services/recipeAPI'
-import toast from 'react-hot-toast';
+import { type Recipe, type CreateRecipePayload, useCreateRecipeMutation } from '@/services/recipeAPI'
+import toast from 'react-hot-toast'
 
 interface RecipeFormProps {
-  onSuccess?: () => void;
-  onCancel?: () => void;
+  onSuccess?: () => void
+  onCancel?: () => void
+  initialRecipe?: Partial<Recipe>
+  onSubmit?: (payload: CreateRecipePayload) => Promise<void>
+  submitLabel?: string
+  isSubmitting?: boolean
+  onCreated?: (recipe: Recipe) => void
 }
 
-export default function RecipeForm({ onSuccess, onCancel }: RecipeFormProps) {
-    const [createRecipe, { isLoading }] = useCreateRecipeMutation();
-    const [recipeFormData, setRecipeFormData] = useState({
-        name: '',
-        cuisine: '',
-        servings: '',
-        prepTimeMinutes: '',
-        cookTimeMinutes: '',
-        difficulty: 'Medium',
-        instructions: '',
-        image: '',
-    });
+const EMPTY_FORM = {
+  name: '',
+  cuisine: '',
+  servings: '',
+  prepTimeMinutes: '',
+  cookTimeMinutes: '',
+  difficulty: 'Medium',
+  instructions: '',
+  image: '',
+}
 
-    const handleAddRecipe = async (e: React.FormEvent) => {
-        e.preventDefault();
+export default function RecipeForm({ onSuccess, onCancel, initialRecipe, onSubmit, submitLabel, isSubmitting, onCreated }: RecipeFormProps) {
+    const [createRecipe, { isLoading }] = useCreateRecipeMutation()
+    const [recipeFormData, setRecipeFormData] = useState(EMPTY_FORM)
+
+    useEffect(() => {
+      if (initialRecipe) {
+        setRecipeFormData({
+          name: initialRecipe.name ?? '',
+          cuisine: initialRecipe.cuisine ?? '',
+          servings: initialRecipe.servings?.toString() ?? '',
+          prepTimeMinutes: initialRecipe.prepTimeMinutes?.toString() ?? '',
+          cookTimeMinutes: initialRecipe.cookTimeMinutes?.toString() ?? '',
+          difficulty: initialRecipe.difficulty ?? 'Medium',
+          instructions: initialRecipe.instructions?.join('\n') ?? '',
+          image: initialRecipe.image ?? '',
+        })
+      } else {
+        setRecipeFormData(EMPTY_FORM)
+      }
+    }, [initialRecipe])
+
+    const handleSubmit = async (e: React.FormEvent) => {
+      e.preventDefault()
         
-        if (!recipeFormData.name || !recipeFormData.cuisine || !recipeFormData.servings) {
-            toast.error('Please fill in required fields');
-            return;
+      if (!recipeFormData.name || !recipeFormData.cuisine || !recipeFormData.servings) {
+        toast.error('Please fill in required fields')
+        return
+      }
+
+      const payload: CreateRecipePayload = {
+        name: recipeFormData.name,
+        cuisine: recipeFormData.cuisine,
+        servings: parseInt(recipeFormData.servings) || 1,
+        prepTimeMinutes: parseInt(recipeFormData.prepTimeMinutes) || 0,
+        cookTimeMinutes: parseInt(recipeFormData.cookTimeMinutes) || 0,
+        difficulty: recipeFormData.difficulty,
+        instructions: recipeFormData.instructions
+          ? recipeFormData.instructions
+            .split('\n')
+            .map(step => step.trim())
+            .filter(Boolean)
+          : [],
+        ingredients: [],
+        tags: [],
+        mealType: [],
+        caloriesPerServing: 0,
+        image: recipeFormData.image || 'https://via.placeholder.com/300',
+      }
+
+      try {
+        if (onSubmit) {
+          await onSubmit(payload)
+        } else {
+          const created = await createRecipe(payload).unwrap()
+          onCreated?.(created)
+          toast.success('Recipe added successfully')
+          setRecipeFormData(EMPTY_FORM)
         }
 
-        try {
-            // Prepare payload for API
-            const payload = {
-                name: recipeFormData.name,
-                cuisine: recipeFormData.cuisine,
-                servings: parseInt(recipeFormData.servings) || 1,
-                prepTimeMinutes: parseInt(recipeFormData.prepTimeMinutes) || 0,
-                cookTimeMinutes: parseInt(recipeFormData.cookTimeMinutes) || 0,
-                difficulty: recipeFormData.difficulty,
-                instructions: recipeFormData.instructions ? [recipeFormData.instructions] : [],
-                ingredients: [],
-                tags: [],
-                mealType: [],
-                caloriesPerServing: 0,
-                image: recipeFormData.image || 'https://via.placeholder.com/300',
-            };
-            
-            await createRecipe(payload).unwrap();
-            toast.success('Recipe added successfully');
-            
-            // Reset form
-            setRecipeFormData({
-                name: '',
-                cuisine: '',
-                servings: '',
-                prepTimeMinutes: '',
-                cookTimeMinutes: '',
-                difficulty: 'Medium',
-                instructions: '',
-                image: '',
-            });
-            
-            // Call success callback
-            onSuccess?.();
-        } catch (err) {
-            console.error(err);
-            toast.error('Failed to add recipe');
-        }
-    };
+        onSuccess?.()
+      } catch (err) {
+        console.error(err)
+        toast.error('Failed to submit recipe')
+      }
+    }
 
     const handleCancel = () => {
-        setRecipeFormData({
-            name: '',
-            cuisine: '',
-            servings: '',
-            prepTimeMinutes: '',
-            cookTimeMinutes: '',
-            difficulty: 'Medium',
-            instructions: '',
-            image: '',
-        });
-        onCancel?.();
-    };
+      setRecipeFormData(initialRecipe ? {
+        name: initialRecipe.name ?? '',
+        cuisine: initialRecipe.cuisine ?? '',
+        servings: initialRecipe.servings?.toString() ?? '',
+        prepTimeMinutes: initialRecipe.prepTimeMinutes?.toString() ?? '',
+        cookTimeMinutes: initialRecipe.cookTimeMinutes?.toString() ?? '',
+        difficulty: initialRecipe.difficulty ?? 'Medium',
+        instructions: initialRecipe.instructions?.join('\n') ?? '',
+        image: initialRecipe.image ?? '',
+      } : EMPTY_FORM)
+      onCancel?.()
+    }
 
 
 
 
   return (
-                    <form onSubmit={handleAddRecipe} className="p-8">
+                    <form onSubmit={handleSubmit} className="p-8">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -204,12 +225,12 @@ export default function RecipeForm({ onSuccess, onCancel }: RecipeFormProps) {
                           variant="secondary" 
                           type="button"
                           onClick={handleCancel}
-                          disabled={isLoading}
+                          disabled={onSubmit ? isSubmitting : isLoading}
                         >
                           Cancel
                         </Button>
-                        <Button type="submit" variant="primary" disabled={isLoading}>
-                          {isLoading ? 'Adding...' : 'Add Recipe'}
+                        <Button type="submit" variant="primary" disabled={onSubmit ? isSubmitting : isLoading}>
+                          {onSubmit ? (submitLabel || 'Update Recipe') : (isLoading ? 'Adding...' : 'Add Recipe')}
                         </Button>
                       </div>
                     </form>

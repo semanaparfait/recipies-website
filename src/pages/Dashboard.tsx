@@ -3,11 +3,9 @@ import Input from '@/components/Input'
 import Button from '@/components/Button'
 import Navbar from '@/components/Navbar'
 import toast from 'react-hot-toast'
-import { useGetRecipesQuery } from '@/services/recipeAPI'
+import { useGetRecipesQuery, useDeleteRecipeMutation, useUpdateRecipeMutation, type Recipe, type CreateRecipePayload } from '@/services/recipeAPI'
 import { useFetchMeQuery, useUpdateUserMutation } from '@/services/authAPI'
 import RecipeForm from '@/components/RecipeForm'
-import { useDispatch } from 'react-redux'
-import {removeRecipe} from '@/features/RecipeSlice'
 
 interface AccountData {
   firstName: string
@@ -20,12 +18,17 @@ interface AccountData {
 }
 
 function Dashboard() {
-  const dispatch = useDispatch();
     const { data: recipes, refetch } = useGetRecipesQuery({ skip: 0, limit: 10, sortBy: 'id', order: 'desc' })
+  const [deleteRecipe, { isLoading: deletingRecipe }] = useDeleteRecipeMutation()
+  const [updateRecipe, { isLoading: updatingRecipe }] = useUpdateRecipeMutation()
     const [updateUser] = useUpdateUserMutation()
     const { data: userData, isLoading: userLoading } = useFetchMeQuery()
   const [activeTab, setActiveTab] = useState<'profile'|'recipes' | 'settings' | 'security'>('recipes')
   const [showRecipeForm, setShowRecipeForm] = useState(false)
+  const [showEditForm, setShowEditForm] = useState(false)
+  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null)
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
+  const [localRecipes, setLocalRecipes] = useState<Recipe[]>([])
   const [formData, setFormData] = useState<AccountData>({
     firstName: '',
     lastName: '',
@@ -47,6 +50,18 @@ function Dashboard() {
       }))
     }
   }, [userData])
+
+  React.useEffect(() => {
+    if (recipes?.recipes) {
+      setLocalRecipes(recipes.recipes)
+    }
+  }, [recipes])
+
+  React.useEffect(() => {
+    if (pendingDeleteId === null) return
+    const timer = setTimeout(() => setPendingDeleteId(null), 4000)
+    return () => clearTimeout(timer)
+  }, [pendingDeleteId])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -76,8 +91,49 @@ function Dashboard() {
     }
   }
 
-  const handleRemoveRecipe = (id: number) =>{
-    dispatch(removeRecipe(id));
+  const handleRemoveRecipe = async (id: number) => {
+    if (pendingDeleteId !== id) {
+      setPendingDeleteId(id)
+      toast('Click delete again to confirm', { icon: '⚠️' })
+      return
+    }
+
+    try {
+      await deleteRecipe(id).unwrap()
+      setLocalRecipes(prev => prev.filter(r => r.id !== id))
+      toast.success('Recipe deleted')
+      refetch()
+      setPendingDeleteId(null)
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to delete recipe')
+    }
+  }
+
+  const handleUpdateRecipeSubmit = async (payload: CreateRecipePayload) => {
+    if (!editingRecipe) return
+
+    try {
+      const updated = await updateRecipe({ id: editingRecipe.id, ...payload }).unwrap()
+      setLocalRecipes(prev => prev.map(r => r.id === updated.id ? { ...r, ...updated } : r))
+      await refetch()
+      toast.success('Recipe updated')
+      setShowEditForm(false)
+      setEditingRecipe(null)
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to update recipe')
+    }
+  }
+
+  const handleEditOpen = (recipe: Recipe) => {
+    setEditingRecipe(recipe)
+    setShowEditForm(true)
+  }
+
+  const handleEditClose = () => {
+    setShowEditForm(false)
+    setEditingRecipe(null)
   }
 
   return (
@@ -284,7 +340,7 @@ function Dashboard() {
             {/* Recipes Tab */}
             {activeTab === 'recipes' && (
     <div className="grid grid-cols-1 gap-4">
-      {recipes?.recipes.map((recipe) => (
+      {localRecipes.map((recipe) => (
         <div
           key={recipe.id}
           className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition"
@@ -326,16 +382,19 @@ function Dashboard() {
           <div className="flex gap-2 mt-4">
             <button
               type="button"
+              onClick={() => handleEditOpen(recipe)}
               className="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition font-semibold"
+              disabled={updatingRecipe}
             >
               Edit
             </button>
             <button
               type="button"
               onClick={()=>{handleRemoveRecipe(recipe.id)}}
-              className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition font-semibold"
+              className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition font-semibold disabled:opacity-60"
+              disabled={deletingRecipe}
             >
-              Delete
+              {pendingDeleteId === recipe.id ? 'Confirm Delete' : 'Delete'}
             </button>
           </div>
         </div>
@@ -358,11 +417,36 @@ function Dashboard() {
                   </button>
                 </div>
                 <RecipeForm 
+                  onCreated={(recipe) => setLocalRecipes(prev => [recipe, ...prev])}
                   onSuccess={() => {
                     refetch();
                     setShowRecipeForm(false);
                   }}
                   onCancel={() => setShowRecipeForm(false)}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Edit Recipe Form Modal */}
+          {showEditForm && editingRecipe && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div className="sticky top-0 bg-white border-b px-8 py-6 flex justify-between items-center">
+                  <h3 className="text-2xl font-bold text-gray-900">Edit Recipe</h3>
+                  <button
+                    onClick={handleEditClose}
+                    className="text-gray-500 hover:text-gray-700 text-2xl"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <RecipeForm
+                  initialRecipe={editingRecipe}
+                  onSubmit={handleUpdateRecipeSubmit}
+                  submitLabel="Update Recipe"
+                  isSubmitting={updatingRecipe}
+                  onCancel={handleEditClose}
                 />
               </div>
             </div>

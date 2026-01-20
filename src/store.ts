@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { baseAPI } from '@/services/baseAPI'
-import '@/services/recipeAPI' // Import to inject endpoints
+import '@/services/recipeAPI' 
 
 export const store = configureStore({
   reducer: {
